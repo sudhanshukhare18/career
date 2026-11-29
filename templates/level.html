@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Level {{ lv.number }}: {{ lv.name }} | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="hero reveal">
+    <div>
+        <span class="eyebrow">Level {{ lv.number }} of {{ stats.levels_total }}</span>
+        <h1>{{ lv.name }}</h1>
+        <p class="sub">{{ lv.effect }}</p>
+    </div>
+    <span class="status-badge status-{{ lv.status }}">{{ lv.status }}</span>
+</div>
+
+{% if lv.status == 'locked' %}
+<div class="panel center reveal">
+    <div class="level-num" style="margin:0 auto 14px;width:52px;height:52px">
+        <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <h3>This level is locked</h3>
+    <p class="sub">Pass Level {{ lv.number - 1 }} with a score of {{ pass_mark }} or more to unlock it.</p>
+    {% if current_level %}
+    <div class="item-actions"><a class="btn btn-primary" href="/level/{{ current_level.number }}">Go to Level {{ current_level.number }}: {{ current_level.name }}</a></div>
+    {% endif %}
+</div>
+{% else %}
+
+{% if lv.prereq %}
+<p class="callout reveal" style="margin-bottom:20px">Builds on: {{ lv.prereq | join(', ') }}</p>
+{% endif %}
+
+<div class="steps-row">
+
+    <!-- 1. Learn -->
+    <div class="panel reveal" style="--i:0">
+        <div class="step-tag">Step 1</div>
+        <h3>Learn</h3>
+        {% if lv.time_expected %}<p class="sub" style="margin-bottom:12px">Expected time: {{ lv.time_expected }}</p>{% endif %}
+        {% for r in lv.resources %}
+            {% set target = r if r.startswith('http') else 'https://www.google.com/search?q=' ~ ((r ~ ' ' ~ lv.name) | urlencode) %}
+            <a class="res-row" href="{{ target }}" target="_blank" rel="noopener noreferrer"><span>{{ r }}</span><span class="go">Open &#8599;</span></a>
+        {% else %}
+            <p class="muted">No resources listed for this level.</p>
+        {% endfor %}
+    </div>
+
+    <!-- 2. Practice -->
+    <div class="panel reveal" style="--i:1">
+        <div class="step-tag">Step 2</div>
+        <h3>Practice with your AI tutor</h3>
+        <p class="sub" style="margin-bottom:16px">Ask it to teach {{ lv.name }} step by step, give practice questions, or explain your mistakes.</p>
+        <a class="btn btn-ghost" href="/chat">Open the tutor &rarr;</a>
+    </div>
+
+    <!-- 3. Assess -->
+    <div class="panel reveal" style="--i:2">
+        <div class="step-tag">Step 3</div>
+        <h3>Take the assessment</h3>
+        <p class="sub" style="margin-bottom:6px">30 questions (easy, medium, hard). Score {{ pass_mark }}+ to pass.</p>
+        <div class="passbar" style="--mark: {{ pass_mark }}%">
+            <div class="bar" style="--w: {{ lv.best if lv.best is not none else 0 }}%"><div class="bar-fill"></div></div>
+            <span class="mark"><small>{{ pass_mark }}</small></span>
+        </div>
+        <p class="muted" style="margin:10px 0 16px;font-size:0.88rem">
+            {% if lv.best is not none %}Best score: <strong>{{ lv.best }}</strong> / 100 &middot; {{ lv.attempts }} attempt{{ '' if lv.attempts == 1 else 's' }}
+            {% else %}You haven't attempted this level yet.{% endif %}
+        </p>
+        <a class="btn btn-primary" href="/assessment?skill={{ lv.name | urlencode }}">{{ 'Retake assessment' if lv.status == 'passed' else 'Start assessment' }} &rarr;</a>
+    </div>
+</div>
+
+{% if lv.history %}
+<div class="panel reveal">
+    <h3>Your attempts at this level</h3>
+    {% for r in lv.history %}
+    <div class="past-row">
+        <span class="muted">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+        <span>
+            {% if r.normalized is defined %}<strong>{{ r.normalized }}</strong> / 100
+                <span class="status-badge {{ 'status-passed' if r.passed else 'status-locked' }}">{{ 'Passed' if r.passed else 'Not passed' }}</span>
+            {% else %}<span class="muted">Older quiz</span>{% endif %}
+        </span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if lv.status == 'passed' %}
+<div class="panel reveal">
+    {% if next_lv %}
+        <h3>Level cleared. Next up: {{ next_lv.name }}</h3>
+        <div class="item-actions"><a class="btn btn-primary" href="/level/{{ next_lv.number }}">Go to Level {{ next_lv.number }} &rarr;</a></div>
+    {% else %}
+        <h3>That was the final level. You've cleared your whole roadmap.</h3>
+        <div class="item-actions"><a class="btn btn-primary" href="/report/full">View your full report &rarr;</a></div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

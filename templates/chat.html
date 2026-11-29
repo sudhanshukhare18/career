@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}AI Chatbot | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">AI Level Tutor</span>
+    <h1>{% if current_level %}Learn Level {{ current_level.number }}: {{ current_level.name }}{% else %}Ask about your career plan{% endif %}</h1>
+    <p class="sub">Your tutor teaches topic by topic, gives practice questions and explains your mistakes. Score {{ pass_mark }}+ on the assessment to unlock the next level.</p>
+</div>
+
+<div class="chat-shell reveal">
+    <div class="chat-log" id="log">
+        <div class="msg bot"><p>Hi {{ user.name.split(' ')[0] }}! {% if current_level %}You're on Level {{ current_level.number }}: {{ current_level.name }}. I can teach it step by step, quiz you with practice questions, or explain anything you got wrong.{% else %}You've cleared every level. Ask me anything about your career plan.{% endif %}</p></div>
+    </div>
+    <div class="chat-suggest" id="suggest">
+        <button type="button" class="chip chip-btn">{% if current_level %}Teach me {{ current_level.name }} step by step{% else %}What should I learn next?{% endif %}</button>
+        <button type="button" class="chip chip-btn">{% if current_level %}Give me 5 practice questions on {{ current_level.name }}{% else %}Which project should I improve?{% endif %}</button>
+        <button type="button" class="chip chip-btn">{% if current_level %}What will the {{ current_level.name }} assessment cover?{% else %}Make me a 4-week study plan{% endif %}</button>
+    </div>
+    <form class="chat-form" id="chatForm">
+        <textarea id="msg" rows="1" maxlength="2000" placeholder="Type your question..." required></textarea>
+        <button class="btn btn-primary" id="sendBtn" type="submit">Send</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var log = document.getElementById("log");
+    var form = document.getElementById("chatForm");
+    var input = document.getElementById("msg");
+    var btn = document.getElementById("sendBtn");
+    var suggest = document.getElementById("suggest");
+    var history = [];
+
+    function add(role, text) {
+        var d = document.createElement("div");
+        d.className = "msg " + (role === "user" ? "user" : "bot");
+        if (role === "user") { d.textContent = text; } else { d.innerHTML = window.renderMarkdown(text); }
+        log.appendChild(d);
+        log.scrollTop = log.scrollHeight;
+        return d;
+    }
+
+    async function send(text) {
+        text = text.trim();
+        if (!text) return;
+        suggest.hidden = true;
+        add("user", text);
+        input.value = "";
+        input.style.height = "auto";
+        btn.disabled = true;
+
+        var typing = document.createElement("div");
+        typing.className = "msg bot";
+        typing.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+        log.appendChild(typing);
+        log.scrollTop = log.scrollHeight;
+
+        try {
+            var res = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: text, history: history })
+            });
+            var data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Something went wrong.");
+            typing.remove();
+            add("assistant", data.reply);
+            history.push({ role: "user", content: text }, { role: "assistant", content: data.reply });
+        } catch (err) {
+            typing.remove();
+            var e = add("assistant", "Sorry, " + (err.message || "something went wrong") + " Please try again.");
+            e.classList.add("error-text");
+        } finally {
+            btn.disabled = false;
+            input.focus();
+        }
+    }
+
+    form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
+    input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    });
+    input.addEventListener("input", function () {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 120) + "px";
+    });
+    suggest.querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () { send(b.textContent); });
+    });
+})();
+</script>
+{% endblock %}

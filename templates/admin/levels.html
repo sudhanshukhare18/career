@@ -1,0 +1,31 @@
+{% extends "admin_base.html" %}
+{% block title %}Levels{% endblock %}
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Admin</span>
+    <h1>Level analytics</h1>
+    <p class="sub">Pass mark is {{ pass_mark }}. Only graded 30-question attempts are counted.</p>
+</div>
+
+<div class="panel table-wrap reveal" style="padding:0">
+    <table class="table">
+        <thead><tr><th>Level</th><th>Learners</th><th>Attempts</th><th>Average score</th><th>Pass rate</th></tr></thead>
+        <tbody>
+        {% for l in levels %}
+            <tr>
+                <td><strong>{{ l.skill }}</strong></td>
+                <td>{{ l.users }}</td>
+                <td>{{ l.attempts }}</td>
+                <td>{{ l.avg }}</td>
+                <td style="min-width:150px">
+                    {{ l.pass_rate }}%
+                    <div class="bar" style="--w: {{ l.pass_rate }}%;margin-top:6px"><div class="bar-fill"></div></div>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="empty">No assessments yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

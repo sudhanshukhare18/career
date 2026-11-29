@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Learning Roadmap | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Learning Roadmap</span>
+    <h1>Your path to {{ report.goal }}</h1>
+    <p class="sub">{{ stats.levels_passed }} of {{ stats.levels_total }} levels cleared. Pass each assessment ({{ pass_mark }}+) to unlock the next level.</p>
+</div>
+
+{% if roadmap %}
+<div class="bar reveal" style="--w: {{ (stats.levels_passed / stats.levels_total * 100) | round | int if stats.levels_total else 0 }}%; margin-bottom:28px"><div class="bar-fill"></div></div>
+
+<ol class="timeline">
+    {% for s in roadmap %}
+    {% set lv = levels[loop.index0] %}
+    <li class="{{ lv.status }} reveal" style="--i:{{ loop.index0 % 4 }}">
+        <details class="step" {% if lv.status == 'current' %}open{% endif %}>
+            <summary>
+                <span>Level {{ loop.index }}: {{ s.skill_to_learn }}</span>
+                <span class="status-badge status-{{ lv.status }}">{{ lv.status }}</span>
+                <span class="chip chip-accent">{{ s.time_expected }}</span>
+            </summary>
+            <div class="step-body">
+                <p><strong>Why it matters:</strong> {{ s.effect }}</p>
+                {% if lv.best is not none %}<p><strong>Best score:</strong> {{ lv.best }} / 100 ({{ lv.attempts }} attempt{{ '' if lv.attempts == 1 else 's' }})</p>{% endif %}
+                {% if s.learning_resource_recommendation %}
+                    <p><strong>Resources</strong></p>
+                    <ul class="clean-list">
+                        {% for r in s.learning_resource_recommendation %}<li>{{ r }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                <div class="item-actions">
+                    {% if lv.status == 'current' %}
+                        <a class="btn btn-primary" href="/level/{{ lv.number }}">Open Level {{ lv.number }} &rarr;</a>
+                    {% elif lv.status == 'passed' %}
+                        <a class="btn btn-ghost" href="/level/{{ lv.number }}">Review or retake &rarr;</a>
+                    {% else %}
+                        <small>Locked. Pass the previous level to unlock.</small>
+                    {% endif %}
+                </div>
+            </div>
+        </details>
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<div class="panel empty">Your roadmap is not available yet.</div>
+{% endif %}
+{% endblock %}

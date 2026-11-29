@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | Career Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=4">
+</head>
+<body>
+    <div class="auth-card">
+        <span class="eyebrow">Career Analyzer</span>
+        <h2>Create an Account</h2>
+        <p>Start your AI-powered career roadmap</p>
+        {% if error %}<div class="alert-error">{{ error }}</div>{% endif %}
+        <form action="/signup" method="POST">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" required placeholder="Sudhanshu Khare" autocomplete="name">
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com" autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="••••••••" autocomplete="new-password">
+            </div>
+            <button type="submit" class="submit-btn full-width">Sign Up &amp; Continue</button>
+        </form>
+        <p class="auth-footer">Already have an account? <a href="/login">Log In</a></p>
+    </div>
+</body>
+</html>

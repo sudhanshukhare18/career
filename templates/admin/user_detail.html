@@ -1,0 +1,60 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ u.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ ('/admin/paths/' ~ path_slug) if path_slug else '/admin/users' }}">&larr; Back</a>
+<div class="hero reveal">
+    <div>
+        <span class="eyebrow">{{ goal or 'No path yet' }}</span>
+        <h1>{{ u.name }}</h1>
+        <p class="sub">{{ u.email }} &middot; {{ u.role }}</p>
+    </div>
+</div>
+
+<div class="panel reveal">
+    <h3>Levels: {{ progress.passed }} of {{ progress.total }} cleared</h3>
+    {% for lv in progress.levels %}
+    <div class="past-row">
+        <span>Level {{ lv.number }}: {{ lv.name }}</span>
+        <span>{% if lv.best is not none %}best {{ lv.best }} &middot; {{ lv.attempts }} attempt{{ '' if lv.attempts == 1 else 's' }}{% endif %}
+            <span class="status-badge status-{{ lv.status }}">{{ lv.status }}</span></span>
+    </div>
+    {% else %}<p class="muted">No roadmap yet.</p>{% endfor %}
+</div>
+
+<div class="panel reveal">
+    <h3>Activity</h3>
+    <ul class="feed">
+    {% for e in activity %}
+        <li class="{{ e.type }}">
+            <span class="dot"></span>
+            <div><strong>{{ e.title }}</strong><div class="muted" style="font-size:0.88rem">{{ e.detail }}</div></div>
+            <small style="margin-left:auto;white-space:nowrap">{{ e.when.strftime('%d %b %Y, %H:%M') }} UTC</small>
+        </li>
+    {% else %}<li class="muted">No activity yet.</li>{% endfor %}
+    </ul>
+</div>
+
+{% if not is_self %}
+<div class="panel reveal">
+    <h3>Admin actions</h3>
+    <form class="inline-form" method="post" action="/admin/users/{{ u.email | urlencode }}/role">
+        <select class="search" style="margin:0;max-width:200px" name="role">
+            <option value="learner" {{ 'selected' if u.role == 'learner' }}>Learner</option>
+            <option value="admin" {{ 'selected' if u.role == 'admin' }}>Admin</option>
+        </select>
+        <button class="btn btn-ghost" type="submit">Change role</button>
+    </form>
+    <form class="inline-form" method="post" action="/admin/users/{{ u.email | urlencode }}/reset" onsubmit="return confirm('Reset this learner\'s progress?')">
+        <select class="search" style="margin:0;max-width:260px" name="skill">
+            <option value="">All levels</option>
+            {% for lv in progress.levels %}<option value="{{ lv.name }}">{{ lv.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-ghost" type="submit">Reset progress</button>
+    </form>
+    <form class="inline-form" method="post" action="/admin/users/{{ u.email | urlencode }}/delete">
+        <input name="confirm" placeholder="Type the email to confirm deletion">
+        <button class="btn btn-ghost" type="submit" style="color:var(--red)">Delete user</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

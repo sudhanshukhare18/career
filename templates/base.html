@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Career Readiness{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=5">
+    <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/dashboard"><span class="brand-dot"></span>Career Readiness</a>
+        <nav class="mainnav">
+            <a href="/dashboard" class="{{ 'on' if active == 'dashboard' }}">Dashboard</a>
+            <a href="/roadmap" class="{{ 'on' if active in ['roadmap', 'assessment'] }}">Learning Path</a>
+            <a href="/chat" class="{{ 'on' if active == 'chat' }}">Tutor</a>
+            <a href="/resources" class="{{ 'on' if active == 'resources' }}">Resources</a>
+            <a href="/report/full" class="{{ 'on' if active == 'report' }}">Report</a>
+        </nav>
+        <nav class="topbar-right">
+            {% if user.role == 'admin' %}<a class="link-quiet" href="/admin">Admin</a>{% endif %}
+            <span class="pill">Target: {{ report.goal }}</span>
+            <span class="avatar" title="{{ user.name }}">{{ user.name[:1] | upper }}</span>
+            <a class="link-quiet" href="/logout">Log out</a>
+        </nav>
+    </header>
+
+    <main class="page">
+        {% if active != 'dashboard' %}<a class="back" href="/dashboard">&larr; Dashboard</a>{% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="/static/app.js?v=3"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

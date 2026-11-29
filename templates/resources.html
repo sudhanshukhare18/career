@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Learning Resources | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Learning Resources</span>
+    <h1>Resources, level by level</h1>
+    <p class="sub">Resources for a level open up when you reach it. Each link opens in a new tab.</p>
+</div>
+
+{% if levels %}
+<input class="search reveal" id="search" type="search" placeholder="Filter resources or skills..." autocomplete="off">
+
+<div id="groups">
+    {% for lv in levels %}
+    <div class="panel reveal group {{ 'is-locked' if lv.status == 'locked' else '' }}" style="--i:{{ loop.index0 % 3 }}">
+        <div class="item-head">
+            <h3>Level {{ lv.number }}: {{ lv.name }}</h3>
+            <span class="status-badge status-{{ lv.status }}">{{ lv.status }}</span>
+        </div>
+        {% if lv.status == 'locked' %}
+            <p class="locked-note">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                {{ lv.resources | length }} resource{{ '' if lv.resources | length == 1 else 's' }} unlock when you pass Level {{ lv.number - 1 }}.
+            </p>
+        {% else %}
+            {% for r in lv.resources %}
+                {% set target = r if r.startswith('http') else 'https://www.google.com/search?q=' ~ ((r ~ ' ' ~ lv.name) | urlencode) %}
+                <a class="res-row" href="{{ target }}" target="_blank" rel="noopener noreferrer">
+                    <span>{{ r }}</span><span class="go">Open &#8599;</span>
+                </a>
+            {% else %}
+                <p class="muted">No resources listed for this level.</p>
+            {% endfor %}
+            <div class="item-actions"><a class="link-quiet" href="/level/{{ lv.number }}">Open Level {{ lv.number }} &rarr;</a></div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+<div class="panel empty" id="noMatch" hidden>No resources match your search.</div>
+{% else %}
+<div class="panel empty">No resources available yet.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var box = document.getElementById("search");
+    if (!box) return;
+    var groups = document.querySelectorAll(".group");
+    var none = document.getElementById("noMatch");
+    box.addEventListener("input", function () {
+        var q = box.value.trim().toLowerCase();
+        var visible = 0;
+        groups.forEach(function (g) {
+            var title = g.querySelector("h3").textContent.toLowerCase();
+            var rows = g.querySelectorAll(".res-row");
+            // Locked levels have no links: show them only when nothing is being searched.
+            var any = rows.length === 0 && !q;
+            rows.forEach(function (row) {
+                var show = !q || title.indexOf(q) > -1 || row.textContent.toLowerCase().indexOf(q) > -1;
+                row.hidden = !show;
+                if (show) any = true;
+            });
+            g.hidden = !any;
+            if (any) visible++;
+        });
+        none.hidden = visible > 0;
+    });
+})();
+</script>
+{% endblock %}

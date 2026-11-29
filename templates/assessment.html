@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Skill Assessment | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Skill Assessment</span>
+    <h1>Level up, one skill at a time</h1>
+    <p class="sub">Pass each level's assessment to unlock the next skill in your roadmap.</p>
+</div>
+
+<!-- Step 1: levels -->
+<div id="picker">
+    <div class="panel reveal">
+        <h3>How it works</h3>
+        <div class="rules">
+            <div class="rule"><b>30 questions</b>10 easy, 10 medium and 10 hard, freshly generated each attempt.</div>
+            <div class="rule"><b>Weighted score</b>Easy counts 1, medium 2, hard 3. The total is normalized to 100.</div>
+            <div class="rule"><b>{{ pass_mark }}+ to pass</b>Score {{ pass_mark }} or more to clear the level and unlock the next one.</div>
+        </div>
+    </div>
+
+    {% if levels %}
+    <div class="level-list">
+        {% for lv in levels %}
+        <div class="level {{ lv.status }} reveal" style="--i:{{ loop.index0 % 4 }}">
+            <div class="level-num">
+                {% if lv.status == 'passed' %}
+                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                {% elif lv.status == 'locked' %}
+                    <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                {% else %}{{ lv.number }}{% endif %}
+            </div>
+            <div class="level-info">
+                <h4>Level {{ lv.number }}: {{ lv.name }}</h4>
+                <p>
+                    {% if lv.best is not none %}Best score {{ lv.best }} &middot; {{ lv.attempts }} attempt{{ '' if lv.attempts == 1 else 's' }}
+                    {% elif lv.time_expected %}About {{ lv.time_expected }}{% else %}Not attempted yet{% endif %}
+                </p>
+            </div>
+            {% if lv.status == 'current' %}
+                <button class="btn btn-primary start-btn" type="button" data-skill="{{ lv.name }}">Start assessment</button>
+            {% elif lv.status == 'passed' %}
+                <span class="status-badge status-passed">Passed</span>
+                <button class="btn btn-ghost start-btn" type="button" data-skill="{{ lv.name }}">Retake</button>
+            {% else %}
+                <span class="status-badge status-locked">Locked</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel empty">Your roadmap has no levels yet.</div>
+    {% endif %}
+
+    {% if results %}
+    <div class="panel reveal" style="margin-top:20px">
+        <h3>Recent attempts</h3>
+        {% for r in results[:8] %}
+        <div class="past-row">
+            <span>{{ r.skill }}</span>
+            <span>
+                {% if r.normalized is defined %}<strong>{{ r.normalized }}</strong> <span class="muted">/ 100</span>
+                    <span class="status-badge {{ 'status-passed' if r.passed else 'status-locked' }}">{{ 'Passed' if r.passed else 'Not passed' }}</span>
+                {% else %}<span class="muted">Older quiz</span>{% endif %}
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Loading -->
+<div class="panel center" id="loading" hidden>
+    <div class="spinner"></div>
+    <p id="loadingText">Generating your assessment...</p>
+    <small>Building 30 questions can take up to a minute.</small>
+</div>
+
+<!-- Quiz -->
+<div class="panel" id="quizBox" hidden>
+    <div class="quiz-meta"><span id="quizSkill"></span><span id="quizCount"></span></div>
+    <div class="bar in" id="quizBar" style="--w: 0%"><div class="bar-fill"></div></div>
+    <div style="margin-top:20px"><span class="diff" id="quizDiff"></span></div>
+    <h2 class="quiz-q" id="quizQ" style="margin-top:12px"></h2>
+    <div class="opts" id="quizOpts"></div>
+    <div class="quiz-actions split">
+        <button class="btn btn-ghost" id="prevBtn" type="button">Previous</button>
+        <button class="btn btn-primary" id="nextBtn" type="button" disabled>Next</button>
+    </div>
+</div>
+
+<!-- Result -->
+<div class="panel" id="result" hidden>
+    <div class="result-top">
+        <div class="ring" id="ring">
+            <svg viewBox="0 0 120 120" width="130" height="130">
+                <circle class="track" cx="60" cy="60" r="52"/>
+                <circle class="value" id="ringValue" cx="60" cy="60" r="52"/>
+            </svg>
+            <b><span id="ringText">0</span></b>
+        </div>
+        <div>
+            <span class="verdict" id="verdict"></span>
+            <h2 id="resultTitle" style="margin-bottom:6px"></h2>
+            <p class="sub" id="resultSub"></p>
+            <div class="item-actions" id="resultActions"></div>
+        </div>
+    </div>
+    <h3>Score by difficulty</h3>
+    <div class="breakdown" id="breakdown"></div>
+    <h3>Review</h3>
+    <div id="review"></div>
+</div>
+
+<!-- Error -->
+<div class="panel center" id="errorBox" hidden>
+    <p class="error-text" id="errorText"></p>
+    <button class="btn btn-ghost" id="errBack" type="button">Back to levels</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var views = ["picker", "loading", "quizBox", "result", "errorBox"];
+    var quiz = null, idx = 0, answers = [];
+
+    function show(name) {
+        views.forEach(function (v) { $(v).hidden = (v !== name); });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function fail(msg) { $("errorText").textContent = msg || "Something went wrong."; show("errorBox"); }
+
+    async function start(skill) {
+        if (!skill) return;
+        $("loadingText").textContent = "Generating your " + skill + " assessment...";
+        show("loading");
+        try {
+            var res = await fetch("/api/assessment/start", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ skill: skill })
+            });
+            var data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Could not start the assessment.");
+            quiz = data; idx = 0; answers = new Array(quiz.questions.length).fill(null);
+            $("quizSkill").textContent = "Level " + quiz.level + ": " + quiz.skill;
+            renderQuestion();
+            show("quizBox");
+        } catch (err) { fail(err.message); }
+    }
+
+    function renderQuestion() {
+        var q = quiz.questions[idx], total = quiz.questions.length;
+        $("quizCount").textContent = "Question " + (idx + 1) + " of " + total;
+        $("quizBar").style.setProperty("--w", (idx / total * 100) + "%");
+        var d = $("quizDiff");
+        d.textContent = q.difficulty;
+        d.className = "diff diff-" + q.difficulty;
+        $("quizQ").textContent = q.question;
+        $("prevBtn").disabled = idx === 0;
+        $("nextBtn").textContent = idx === total - 1 ? "Finish" : "Next";
+        $("nextBtn").disabled = answers[idx] === null;
+
+        var qEl = $("quizQ"), opts = $("quizOpts");
+        qEl.style.animation = "none"; opts.style.animation = "none";
+        void qEl.offsetWidth;
+        qEl.style.animation = ""; opts.style.animation = "";
+
+        opts.innerHTML = "";
+        q.options.forEach(function (text, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "opt" + (answers[idx] === i ? " selected" : "");
+            b.textContent = text;
+            b.addEventListener("click", function () {
+                opts.querySelectorAll(".opt").forEach(function (o) { o.classList.remove("selected"); });
+                b.classList.add("selected");
+                answers[idx] = i;
+                $("nextBtn").disabled = false;
+            });
+            opts.appendChild(b);
+        });
+    }
+
+    async function next() {
+        if (idx < quiz.questions.length - 1) { idx++; renderQuestion(); return; }
+        $("quizBar").style.setProperty("--w", "100%");
+        $("loadingText").textContent = "Scoring your answers...";
+        show("loading");
+        try {
+            var res = await fetch("/api/assessment/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    attempt_id: quiz.attempt_id,
+                    answers: quiz.questions.map(function (q, i) { return { question_id: q.id, selected_option: answers[i] }; })
+                })
+            });
+            var data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Could not score the assessment.");
+            showResult(data);
+        } catch (err) { fail(err.message); }
+    }
+
+    function button(label, cls, handler) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn " + cls; b.textContent = label;
+        b.addEventListener("click", handler);
+        return b;
+    }
+
+    function showResult(r) {
+        var ring = $("ring");
+        ring.className = "ring " + (r.passed ? "pass" : "fail");
+        $("ringText").textContent = r.normalized;
+
+        var v = $("verdict");
+        v.className = "verdict " + (r.passed ? "pass" : "fail");
+        v.textContent = r.passed ? "Level passed" : "Not passed yet";
+
+        $("resultTitle").textContent = r.skill + ": " + r.normalized + " / 100";
+        $("resultSub").textContent = r.correct + " of " + r.total + " correct. Pass mark is " + r.pass_mark +
+            (r.passed ? (r.next_level ? ". The next level is now unlocked." : ". You have completed every level.")
+                      : ". Review the answers below, study the resources and try again with fresh questions.");
+
+        var actions = $("resultActions");
+        actions.innerHTML = "";
+        actions.style.display = "flex"; actions.style.gap = "10px"; actions.style.flexWrap = "wrap";
+        if (r.passed && r.next_level) {
+            actions.appendChild(button("Start next level: " + r.next_level, "btn-primary", function () { start(r.next_level); }));
+        } else if (!r.passed) {
+            actions.appendChild(button("Retake with new questions", "btn-primary", function () { start(r.skill); }));
+        }
+        actions.appendChild(button("Back to levels", "btn-ghost", function () { window.location.href = "/assessment"; }));
+
+        var bd = $("breakdown");
+        bd.innerHTML = "";
+        ["easy", "medium", "hard"].forEach(function (d) {
+            var cell = document.createElement("div");
+            cell.className = "bd";
+            var tag = document.createElement("span");
+            tag.className = "diff diff-" + d; tag.textContent = d;
+            var num = document.createElement("b");
+            num.textContent = r.breakdown[d].correct + " / " + r.breakdown[d].total;
+            cell.appendChild(tag); cell.appendChild(num);
+            bd.appendChild(cell);
+        });
+
+        var review = $("review");
+        review.innerHTML = "";
+        r.review.forEach(function (item, n) {
+            var box = document.createElement("div");
+            box.className = "review-item";
+            var h = document.createElement("h4");
+            var tag = document.createElement("span");
+            tag.className = "diff diff-" + item.difficulty; tag.textContent = item.difficulty;
+            var t = document.createElement("span");
+            t.textContent = (n + 1) + ". " + item.question;
+            h.appendChild(tag); h.appendChild(t);
+            box.appendChild(h);
+            item.options.forEach(function (text, i) {
+                var o = document.createElement("div");
+                o.className = "opt locked";
+                if (i === item.correct) o.classList.add("correct");
+                else if (i === item.selected) o.classList.add("wrong");
+                o.textContent = text + (i === item.correct ? "  \u2713" : (i === item.selected ? "  \u2717" : ""));
+                box.appendChild(o);
+            });
+            if (item.explanation) {
+                var why = document.createElement("p");
+                why.className = "why"; why.textContent = item.explanation;
+                box.appendChild(why);
+            }
+            review.appendChild(box);
+        });
+
+        show("result");
+        var circle = $("ringValue");
+        circle.style.strokeDashoffset = "326.7";
+        setTimeout(function () { circle.style.strokeDashoffset = String(326.7 * (1 - r.normalized / 100)); }, 80);
+    }
+
+    document.querySelectorAll(".start-btn").forEach(function (b) {
+        b.addEventListener("click", function () { start(b.getAttribute("data-skill")); });
+    });
+    $("nextBtn").addEventListener("click", next);
+    $("prevBtn").addEventListener("click", function () { if (idx > 0) { idx--; renderQuestion(); } });
+    $("errBack").addEventListener("click", function () { window.location.href = "/assessment"; });
+
+    var pre = new URLSearchParams(location.search).get("skill");
+    if (pre) start(pre);
+})();
+</script>
+{% endblock %}

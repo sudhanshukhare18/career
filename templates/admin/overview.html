@@ -1,0 +1,46 @@
+{% extends "admin_base.html" %}
+{% block title %}Paths{% endblock %}
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Admin</span>
+    <h1>Career paths</h1>
+    <p class="sub">Choose a path to see its learners and their activity.</p>
+</div>
+
+<section class="stats">
+    <div class="stat reveal"><span class="stat-num" data-count="{{ totals.users }}">{{ totals.users }}</span><span class="stat-label">Learners</span></div>
+    <div class="stat reveal" style="--i:1"><span class="stat-num" data-count="{{ totals.attempts }}">{{ totals.attempts }}</span><span class="stat-label">Assessments taken</span></div>
+    <div class="stat reveal" style="--i:2"><span class="stat-num">{{ totals.pass_rate ~ '%' if totals.pass_rate is not none else '–' }}</span><span class="stat-label">Pass rate</span></div>
+    <div class="stat reveal" style="--i:3"><span class="stat-num">{{ totals.avg_score if totals.avg_score is not none else '–' }}</span><span class="stat-label">Average score</span></div>
+</section>
+
+<section class="module-grid">
+    {% for p in paths %}
+    <a class="module-card reveal" href="/admin/paths/{{ p.slug }}" style="--i:{{ loop.index0 }}">
+        <div class="mod-icon {{ p.color }}"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h3>{{ p.label }}</h3>
+        <p class="mod-desc">{{ p.blurb }}</p>
+        <div class="mod-preview">
+            <div class="mini-row"><span>Learners</span><strong>{{ p.learners }}</strong></div>
+            <div class="mini-row"><span>Active this week</span><strong>{{ p.active }}</strong></div>
+            <div class="mini-row"><span>Pass rate</span><strong>{{ p.pass_rate ~ '%' if p.pass_rate is not none else '–' }}</strong></div>
+        </div>
+        <span class="mod-cta">View learners <span>&rarr;</span></span>
+    </a>
+    {% endfor %}
+</section>
+
+{% if totals.no_path %}
+<p class="muted" style="margin-top:20px">{{ totals.no_path }} learner{{ '' if totals.no_path == 1 else 's' }} haven't uploaded a resume yet, so they aren't on a path. <a href="/admin/users">See all users</a></p>
+{% endif %}
+
+<div class="panel reveal" style="margin-top:28px">
+    <h3>Recent assessments</h3>
+    {% for r in recent %}
+    <div class="past-row">
+        <span>{{ r.user_email }} &middot; {{ r.skill }}</span>
+        <span><strong>{{ r.normalized }}</strong> <span class="status-badge {{ 'status-passed' if r.passed else 'status-locked' }}">{{ 'Passed' if r.passed else 'Not passed' }}</span></span>
+    </div>
+    {% else %}<p class="muted">No assessments yet.</p>{% endfor %}
+</div>
+{% endblock %}

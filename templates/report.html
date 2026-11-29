@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Full Report | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="hero reveal">
+    <div>
+        <span class="eyebrow">Full Report</span>
+        <h1>Career &amp; Skill Analysis</h1>
+        <p class="sub">{{ user.name }} &middot; Target role: <strong>{{ report.goal }}</strong> &middot; ID {{ report.id }}</p>
+    </div>
+    <button class="btn btn-ghost" type="button" onclick="window.print()">Print / Save PDF</button>
+</div>
+
+<!-- 1. Profile -->
+<div class="panel reveal">
+    <h2>1. Candidate profile</h2>
+    <dl class="kv">
+        <dt>Experience</dt><dd>{{ details.get('experience') or 0 }} years</dd>
+        <dt>Education</dt><dd>{{ details.education or 'Not provided' }}</dd>
+        <dt>Skills</dt><dd>{{ details.skills or 'Not provided' }}</dd>
+        <dt>Certifications</dt><dd>{{ details.certifications or 'Not provided' }}</dd>
+    </dl>
+</div>
+
+<!-- 2. Projects -->
+<div class="panel reveal">
+    <h2>2. Project analysis</h2>
+    {% if projects %}
+    <div class="grid-2">
+        {% for p in projects %}
+        <div class="item-card">
+            <h4>{{ p.name }}</h4>
+            <p>{{ p.details }}</p>
+            <p><small><strong>Tech:</strong> {{ p.technologies }}</small></p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% if report.project_analysis %}
+    <p class="callout" style="margin-top:20px">{{ report.project_analysis.analysis_summary }}</p>
+    <div class="grid-2" style="margin-top:20px">
+        <div>
+            <h4>Strengths</h4>
+            <ul class="check-list good">{% for s in report.project_analysis.strengths %}<li>{{ s }}</li>{% endfor %}</ul>
+        </div>
+        <div>
+            <h4>Improve next</h4>
+            <ul class="check-list todo">{% for s in report.project_analysis.improvement_areas %}<li>{{ s }}</li>{% endfor %}</ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 3. GitHub -->
+<div class="panel reveal">
+    <h2>3. GitHub assessment</h2>
+    {% if repos %}
+    <div class="grid-2">
+        {% for r in repos %}
+        <a class="item-card" href="{{ r.url }}" target="_blank" rel="noopener noreferrer" style="display:block;color:inherit">
+            <h4>{{ r.name }}</h4>
+            <p>{{ r.description }}</p>
+            <div class="repo-meta"><span>{{ r.language }}</span><span>&#9733; {{ r.stars }}</span></div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+        <p class="muted">No public repositories were retrieved.</p>
+    {% endif %}
+    {% if report.github_analysis %}
+    <div class="md" style="margin-top:20px" data-md>{{ report.github_analysis }}</div>
+    {% endif %}
+</div>
+
+<!-- 4. Skill gaps -->
+<div class="panel reveal">
+    <h2>4. Skill-gap analysis</h2>
+    {% if report.skill_gap_analysis %}
+    <p class="callout">{{ report.skill_gap_analysis.analysis_summary }}</p>
+    <div style="margin-top:18px">
+        {% for gap in gaps %}
+        <div class="item-card">
+            <div class="item-head"><h4>{{ loop.index }}. {{ gap.skill }}{% if gap.cleared %} <span class="status-badge status-passed" style="margin-left:8px">Cleared</span>{% endif %}</h4><span class="pct">{{ gap.current_pct }}%</span></div>
+            <div class="bar" style="--w: {{ gap.current_pct }}%"><div class="bar-fill"></div></div>
+            <p><strong>Reason:</strong> {{ gap.reason }}</p>
+            <p><strong>Next step:</strong> {{ gap.comment }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- 5. Roadmap -->
+<div class="panel reveal">
+    <h2>5. Level progress</h2>
+    <p class="sub" style="margin-bottom:16px">{{ stats.levels_passed }} of {{ stats.levels_total }} levels cleared ({{ stats.journey_percent }}%). Each level is passed with a score of {{ pass_mark }} or more.</p>
+    {% for s in roadmap %}
+    <div class="item-card">
+        {% set lv = levels[loop.index0] %}
+        <div class="item-head"><h4>Level {{ loop.index }}: {{ s.skill_to_learn }}</h4><span class="status-badge status-{{ lv.status }}">{{ lv.status }}</span></div>
+        <p><strong>Assessment:</strong> {% if lv.best is not none %}best score {{ lv.best }} / 100 over {{ lv.attempts }} attempt{{ '' if lv.attempts == 1 else 's' }}{% else %}not attempted yet{% endif %}</p>
+        <p><strong>Impact:</strong> {{ s.effect }}</p>
+        {% if s.locked_skill %}<p><strong>Prerequisites:</strong> {{ s.locked_skill | join(', ') }}</p>{% endif %}
+        {% if s.learning_resource_recommendation %}
+        <ul class="clean-list">{% for r in s.learning_resource_recommendation %}<li>{{ r }}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

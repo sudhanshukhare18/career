@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career & Skill Gap Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=3">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span class="eyebrow">AI Career Intelligence</span>
+            <h1>Career Analysis</h1>
+            <p>Upload your resume and select a target role to generate an AI-powered evaluation.</p>
+        </header>
+
+        <form action="/analyze" method="POST" enctype="multipart/form-data" class="analysis-form">
+            <div class="form-group">
+                <label for="resume">Upload resume (PDF)</label>
+                <input type="file" id="resume" name="resume" accept=".pdf" required>
+                <small>PDF format only</small>
+            </div>
+
+            <div class="form-group">
+                <label for="goal">Target career role</label>
+                <select id="goal" name="goal" required>
+                    <option value="" disabled selected>Select a role</option>
+                    <option value="Data Scientist">Data Scientist</option>
+                    <option value="Generative AI Engineer">Generative AI Engineer</option>
+                    <option value="Hybrid">Hybrid (Data Science + GenAI)</option>
+                    <option value="MERN Developer">MERN Developer</option>
+                </select>
+            </div>
+
+            <button type="submit" class="submit-btn">Generate Career Report</button>
+        </form>
+    </div>
+</body>
+</html>

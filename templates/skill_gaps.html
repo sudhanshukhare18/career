@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Skill Gaps | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Skill Gaps</span>
+    <h1>Gaps close as you level up</h1>
+    <p class="sub">Each gap is tied to the level that teaches it. Pass that level and the gap counts as cleared for {{ report.goal }}.</p>
+</div>
+
+{% if report.skill_gap_analysis %}
+<div class="panel reveal">
+    <div class="item-head">
+        <h3>Role readiness</h3>
+        <span class="pct stat-num" style="font-size:1.6rem" data-count="{{ stats.readiness }}" data-suffix="%">{{ stats.readiness }}%</span>
+    </div>
+    <div class="bar" style="--w: {{ stats.readiness }}%"><div class="bar-fill"></div></div>
+    <p class="muted" style="margin:10px 0 0;font-size:0.88rem">{{ stats.gaps_cleared }} of {{ stats.gap_count }} gaps cleared.</p>
+    <p class="callout" style="margin-top:18px">{{ report.skill_gap_analysis.analysis_summary }}</p>
+</div>
+
+{% for gap in gaps %}
+<div class="item-card {{ 'cleared' if gap.cleared else '' }} reveal" style="--i:{{ loop.index0 % 4 }}">
+    <div class="item-head">
+        <h4>{{ loop.index }}. {{ gap.skill }}
+            {% if gap.cleared %}<span class="status-badge status-passed" style="margin-left:8px">Cleared</span>{% endif %}
+        </h4>
+        <span class="pct">{{ gap.current_pct }}%</span>
+    </div>
+    <div class="bar" style="--w: {{ gap.current_pct }}%"><div class="bar-fill"></div></div>
+    {% if gap.cleared %}
+        <p>Cleared by passing Level {{ gap.level }}: {{ gap.level_name }}. This gap started at {{ gap.completion_percentage }}%.</p>
+    {% else %}
+        <p><strong>Why it matters:</strong> {{ gap.reason }}</p>
+        <p><strong>Next step:</strong> {{ gap.comment }}</p>
+    {% endif %}
+    <div class="item-actions">
+        {% if gap.level %}
+            <a class="btn btn-ghost" href="/level/{{ gap.level }}">{{ 'Review' if gap.cleared else 'Work on' }} Level {{ gap.level }}: {{ gap.level_name }} &rarr;</a>
+        {% else %}
+            <a class="btn btn-ghost" href="/roadmap">See your learning path &rarr;</a>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="panel empty">Skill gap analysis is not available yet.</div>
+{% endif %}
+{% endblock %}

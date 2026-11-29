@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin{% endblock %} | Career Readiness</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=5">
+    <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/admin"><span class="brand-dot"></span>Admin</a>
+        <nav class="mainnav">
+            <a href="/admin" class="{{ 'on' if active in ['overview', 'paths'] }}">Paths</a>
+            <a href="/admin/users" class="{{ 'on' if active == 'users' }}">All users</a>
+            <a href="/admin/levels" class="{{ 'on' if active == 'levels' }}">Levels</a>
+        </nav>
+        <nav class="topbar-right">
+            <span class="avatar">{{ admin.name[:1] | upper }}</span>
+            <a class="link-quiet" href="/logout">Log out</a>
+        </nav>
+    </header>
+    <main class="page">
+        {% if msg %}<div class="{{ 'alert-error' if kind == 'error' else 'callout' }}" style="margin-bottom:20px">{{ msg }}</div>{% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <script src="/static/app.js?v=3"></script>
+</body>
+</html>

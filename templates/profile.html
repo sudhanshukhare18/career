@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Personal Data | Career Readiness{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+    <span class="eyebrow">Personal Data</span>
+    <h1>Your profile</h1>
+    <p class="sub">Information extracted from your resume.</p>
+</div>
+
+<div class="panel reveal">
+    <div class="profile-head">
+        <span class="avatar avatar-lg">{{ user.name[:1] | upper }}</span>
+        <div>
+            <h2 style="margin:0">{{ user.name }}</h2>
+            <p class="sub">{{ user.email }}</p>
+            <span class="pill">Target: {{ report.goal }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="panel reveal" style="--i:1">
+    <dl class="kv">
+        <dt>Experience</dt>
+        <dd>{{ details.get('experience') or 0 }} years</dd>
+
+        <dt>Education</dt>
+        <dd>{{ details.education or 'Not provided' }}</dd>
+
+        <dt>Skills</dt>
+        <dd>
+            <div class="chips">
+                {% for sk in (details.skills or '').split(',') %}
+                    {% if sk.strip() %}<span class="chip">{{ sk.strip() }}</span>{% endif %}
+                {% endfor %}
+            </div>
+        </dd>
+
+        <dt>Certifications</dt>
+        <dd>{{ details.certifications or 'Not provided' }}</dd>
+
+        <dt>Achievements</dt>
+        <dd>{{ details.achievements or 'Not provided' }}</dd>
+
+        <dt>Awards</dt>
+        <dd>{{ details.awards or 'Not provided' }}</dd>
+
+        <dt>LinkedIn</dt>
+        <dd>
+            {% if details.linkedin_account %}
+                {% set li = details.linkedin_account %}
+                <a href="{{ li if li.startswith('http') else 'https://' ~ li }}" target="_blank" rel="noopener noreferrer">{{ li }}</a>
+            {% else %}Not provided{% endif %}
+        </dd>
+
+        <dt>GitHub</dt>
+        <dd>
+            {% if details.github_id %}
+                {% set gh = details.github_id %}
+                <a href="{{ gh if gh.startswith('http') else 'https://github.com/' ~ gh }}" target="_blank" rel="noopener noreferrer">{{ gh }}</a>
+            {% else %}Not provided{% endif %}
+        </dd>
+
+        <dt>Additional</dt>
+        <dd>{{ details.extra or 'Not provided' }}</dd>
+    </dl>
+</div>
+{% endblock %}

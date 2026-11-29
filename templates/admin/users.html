@@ -1,0 +1,32 @@
+{% extends "admin_base.html" %}
+{% block title %}All users{% endblock %}
+{% block content %}
+<div class="hero reveal">
+    <div>
+        <span class="eyebrow">Admin</span>
+        <h1>All users</h1>
+        <p class="sub">{{ rows | length }} user{{ '' if rows | length == 1 else 's' }}{% if q %} matching &ldquo;{{ q }}&rdquo;{% endif %}.</p>
+    </div>
+    <form method="get"><input class="search" style="margin:0" name="q" value="{{ q }}" placeholder="Search name or email..."></form>
+</div>
+
+<div class="panel table-wrap reveal" style="padding:0">
+    <table class="table">
+        <thead><tr><th>User</th><th>Role</th><th>Path</th><th>Levels</th><th>Assessments</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+            <tr>
+                <td><strong>{{ r.name }}</strong><br><small>{{ r.email }}</small></td>
+                <td>{{ r.role }}</td>
+                <td>{{ r.goal or '–' }}</td>
+                <td>{{ r.passed }} / {{ r.total }}</td>
+                <td>{{ r.attempts }}</td>
+                <td><a class="btn btn-ghost" href="/admin/users/{{ r.email | urlencode }}">Activity &rarr;</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6" class="empty">No users found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

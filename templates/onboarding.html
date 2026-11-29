@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Initial Profile Setup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=4">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span class="eyebrow">Step One</span>
+            <h1>Setup Your Career Profile</h1>
+            <p>Upload your resume and choose your target role to generate your intelligence reports.</p>
+        </header>
+
+        <form action="/analyze" method="POST" enctype="multipart/form-data" class="analysis-form">
+            <div class="form-group">
+                <label for="resume">Upload Resume (PDF)</label>
+                <input type="file" id="resume" name="resume" accept=".pdf" required>
+                <small>PDF format only</small>
+            </div>
+
+            <div class="form-group">
+                <label for="goal">Target Career Role</label>
+                <select id="goal" name="goal" required>
+                    <option value="" disabled selected>Select a role</option>
+                    <option value="Data Scientist">Data Scientist</option>
+                    <option value="Generative AI Engineer">Generative AI Engineer</option>
+                    <option value="Hybrid">Hybrid (Data Science + GenAI)</option>
+                    <option value="MERN Developer">MERN Developer</option>
+                </select>
+            </div>
+
+            <button type="submit" class="submit-btn full-width">Generate Profile &amp; Access Dashboard</button>
+        </form>
+    </div>
+</body>
+</html>

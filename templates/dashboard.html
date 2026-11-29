@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Career Readiness{% endblock %}
+
+{% block content %}
+<section class="hero reveal">
+    <div>
+        <span class="eyebrow">Your learning journey</span>
+        <h1>Welcome back, {{ user.name.split(' ')[0] }}</h1>
+        <p class="sub">
+            {% if current_level %}
+                You're on Level {{ current_level.number }} of {{ stats.levels_total }}. Score {{ pass_mark }}+ to unlock
+                {{ ('Level ' ~ next_level.number ~ ': ' ~ next_level.name) if next_level else 'the finish line' }}.
+            {% elif stats.levels_total %}
+                You've cleared every level on your path to <strong>{{ report.goal }}</strong>. Excellent work.
+            {% else %}
+                Your learning path for <strong>{{ report.goal }}</strong> will appear here.
+            {% endif %}
+        </p>
+    </div>
+    {% if current_level %}
+        <a class="btn btn-primary" href="/level/{{ current_level.number }}">Continue Level {{ current_level.number }} &rarr;</a>
+    {% else %}
+        <a class="btn btn-ghost" href="/onboarding">Upload new resume</a>
+    {% endif %}
+</section>
+
+<section class="stats">
+    <div class="stat reveal" style="--i:1">
+        <span class="stat-num" data-count="{{ stats.journey_percent }}" data-suffix="%">{{ stats.journey_percent }}%</span>
+        <span class="stat-label">Journey complete</span>
+    </div>
+    <div class="stat reveal" style="--i:2">
+        <span class="stat-num" data-count="{{ stats.levels_passed }}">{{ stats.levels_passed }}</span>
+        <span class="stat-label">of {{ stats.levels_total }} levels cleared</span>
+    </div>
+    <div class="stat reveal" style="--i:3">
+        <span class="stat-num" data-count="{{ stats.readiness }}" data-suffix="%">{{ stats.readiness }}%</span>
+        <span class="stat-label">Role readiness ({{ stats.gaps_cleared }} of {{ stats.gap_count }} gaps cleared)</span>
+    </div>
+    <div class="stat reveal" style="--i:4">
+        <span class="stat-num" {% if stats.avg_best is not none %}data-count="{{ stats.avg_best }}"{% endif %}>{{ stats.avg_best if stats.avg_best is not none else '&ndash;' | safe }}</span>
+        <span class="stat-label">Average best score</span>
+    </div>
+</section>
+
+{% if levels %}
+{% set n = stats.levels_total %}
+{% set fill = ([stats.levels_passed / (n - 1) * 100, 100] | min) if n > 1 else 100 %}
+<!-- Journey path -->
+<section class="panel reveal">
+    <div class="item-head">
+        <h2>Learning path</h2>
+        <a href="/roadmap" class="link-quiet">View details &rarr;</a>
+    </div>
+    <div class="journey">
+        <div class="journey-track" style="--n: {{ n }}">
+            <div class="journey-line bar" style="--w: {{ fill }}%"><div class="bar-fill"></div></div>
+            {% for lv in levels %}
+            <a class="jnode {{ lv.status }}" href="/level/{{ lv.number }}" title="Level {{ lv.number }}: {{ lv.name }}">
+                <span class="jdot">
+                    {% if lv.status == 'passed' %}<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    {% elif lv.status == 'locked' %}<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                    {% else %}{{ lv.number }}{% endif %}
+                </span>
+                <span class="jname">{{ lv.name }}</span>
+                <span class="jmeta">
+                    {% if lv.status == 'passed' %}{{ lv.best }} / 100
+                    {% elif lv.status == 'current' %}{{ 'Best ' ~ lv.best if lv.best is not none else 'In progress' }}
+                    {% else %}Locked{% endif %}
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Current level focus -->
+{% if current_level %}
+{% set cl = current_level %}
+<section class="panel focus reveal">
+    <div>
+        <span class="eyebrow">Level {{ cl.number }} of {{ stats.levels_total }} &middot; Current</span>
+        <h2>{{ cl.name }}</h2>
+        <p class="sub">{{ cl.effect }}</p>
+        <div class="chips" style="margin-top:14px">
+            {% if cl.time_expected %}<span class="chip chip-accent">{{ cl.time_expected }}</span>{% endif %}
+            <span class="chip">{{ cl.resources | length }} resources</span>
+            <span class="chip">{{ cl.attempts }} attempt{{ '' if cl.attempts == 1 else 's' }}</span>
+        </div>
+        <div class="passbar" style="--mark: {{ pass_mark }}%">
+            <div class="bar" style="--w: {{ cl.best if cl.best is not none else 0 }}%"><div class="bar-fill"></div></div>
+            <span class="mark"><small>{{ pass_mark }} to pass</small></span>
+        </div>
+        <p class="muted" style="font-size:0.88rem;margin:8px 0 0">
+            {% if cl.best is not none %}Best score {{ cl.best }} / 100. {{ [pass_mark - cl.best, 0] | max | round(1) }} points to go.
+            {% else %}Not attempted yet. Study first, then take the assessment.{% endif %}
+        </p>
+        <div class="focus-actions">
+            <a class="btn btn-primary" href="/level/{{ cl.number }}">Open Level {{ cl.number }}</a>
+            <a class="btn btn-ghost" href="/assessment?skill={{ cl.name | urlencode }}">Take the assessment</a>
+        </div>
+    </div>
+    <ol class="focus-steps">
+        <li><a href="/level/{{ cl.number }}"><b>1</b>Learn: {{ cl.resources | length }} curated resources</a></li>
+        <li><a href="/chat"><b>2</b>Practice with your AI tutor</a></li>
+        <li><a href="/assessment?skill={{ cl.name | urlencode }}"><b>3</b>Assess: 30 questions, {{ pass_mark }}+ to pass</a></li>
+    </ol>
+</section>
+{% elif stats.levels_total %}
+<section class="panel center reveal">
+    <h2>Journey complete</h2>
+    <p class="sub">Every level on your roadmap is cleared.</p>
+    <div class="item-actions"><a class="btn btn-primary" href="/report/full">View your full report &rarr;</a></div>
+</section>
+{% endif %}
+
+<h2 class="section-title reveal">Toolkit</h2>
+
+<section class="module-grid">
+
+    <a class="module-card reveal" href="/roadmap" style="--i:0">
+        <div class="mod-icon c-violet"><svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></div>
+        <h3>Learning Path</h3>
+        <p class="mod-desc">All levels, in order.</p>
+        <div class="mod-preview">{{ stats.levels_passed }} of {{ stats.levels_total }} levels cleared.</div>
+        <span class="mod-cta">Open path <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/assessment" style="--i:1">
+        <div class="mod-icon c-blue"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <h3>Assessments</h3>
+        <p class="mod-desc">30 questions per level.</p>
+        <div class="mod-preview">{{ stats.assess_count }} attempt{{ '' if stats.assess_count == 1 else 's' }} so far.</div>
+        <span class="mod-cta">View levels <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/skill-gaps" style="--i:2">
+        <div class="mod-icon c-rose"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <h3>Skill Gaps</h3>
+        <p class="mod-desc">Cleared as you pass levels.</p>
+        <div class="mod-preview">
+            {% for g in gaps[:2] %}
+                <div class="mini">
+                    <div class="mini-row"><span>{{ g.skill }}</span><strong>{{ g.current_pct }}%</strong></div>
+                    <div class="bar" style="--w: {{ g.current_pct }}%"><div class="bar-fill"></div></div>
+                </div>
+            {% else %}No gaps identified yet.{% endfor %}
+        </div>
+        <span class="mod-cta">View all gaps <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/resources" style="--i:3">
+        <div class="mod-icon c-green"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+        <h3>Learning Resources</h3>
+        <p class="mod-desc">Unlocked level by level.</p>
+        <div class="mod-preview"><strong>{{ stats.resource_count }}</strong> curated resources across {{ stats.roadmap_count }} levels.</div>
+        <span class="mod-cta">Browse resources <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/chat" style="--i:4">
+        <div class="mod-icon c-indigo"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+        <h3>AI Level Tutor</h3>
+        <p class="mod-desc">Teaches your current level.</p>
+        <div class="mod-preview">{% if current_level %}Try: &ldquo;Teach me {{ current_level.name }} step by step.&rdquo;{% else %}Ask anything about your career plan.{% endif %}</div>
+        <span class="mod-cta">Start chatting <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/projects" style="--i:5">
+        <div class="mod-icon c-teal"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+        <h3>Projects &amp; GitHub</h3>
+        <p class="mod-desc">Feedback on your work.</p>
+        <div class="mod-preview">
+            <div class="mini-row"><span>Resume projects</span><strong>{{ stats.project_count }}</strong></div>
+            <div class="mini-row"><span>GitHub repositories</span><strong>{{ stats.repo_count }}</strong></div>
+        </div>
+        <span class="mod-cta">See analysis <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/profile" style="--i:6">
+        <div class="mod-icon c-amber"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <h3>Personal Data</h3>
+        <p class="mod-desc">Extracted from your resume.</p>
+        <div class="mod-preview">
+            <div class="mini-row"><span>Name</span><strong>{{ user.name }}</strong></div>
+            <div class="mini-row"><span>Experience</span><strong>{{ details.get('experience') or 0 }} yrs</strong></div>
+        </div>
+        <span class="mod-cta">View profile <span>&rarr;</span></span>
+    </a>
+
+    <a class="module-card reveal" href="/report/full" style="--i:7">
+        <div class="mod-icon c-slate"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <h3>Full Report</h3>
+        <p class="mod-desc">Everything in one printable page.</p>
+        <div class="mod-preview">Profile, level progress, gaps and roadmap together.</div>
+        <span class="mod-cta">Open report <span>&rarr;</span></span>
+    </a>
+
+</section>
+{% endblock %}
